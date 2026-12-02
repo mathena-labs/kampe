@@ -63,3 +63,26 @@ def test_readme_and_docs_list_every_check():
     for rule in load_rules():
         assert rule.id in readme
         assert rule.id in checks
+    banner = Path("docs/assets/kampe-banner.png")
+    assert banner.is_file()
+    assert banner.read_bytes().startswith(b"\x89PNG")
+    assert readme.startswith("![")
+    for heading in (
+        "## Why Kampe",
+        "## What it checks",
+        "## Install",
+        "## Quick start",
+        "## Use in GitHub Actions",
+        "## Output formats",
+        "## Exit codes",
+        "## Configuration and custom rules",
+        "## FAQ",
+        "## Roadmap",
+        "## Contributing",
+        "## Security policy",
+        "## License",
+    ):
+        assert heading in readme
+    assert Path("CODE_OF_CONDUCT.md").is_file()
+    assert Path(".github/PULL_REQUEST_TEMPLATE.md").is_file()
+    assert Path(".github/ISSUE_TEMPLATE/new-rule.yml").is_file()

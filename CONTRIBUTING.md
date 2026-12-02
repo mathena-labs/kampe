@@ -1,6 +1,8 @@
 # Contributing to Kampe
 
-Kampe is a defensive, read-only scanner. Changes should keep it that way: no network calls, no exploit payloads, and no raw secrets in output, logs, or tests.
+Thanks for helping. Kampe is a defensive, read-only scanner, and a piece of the Phylakes, Mathena Labs' family of open-source AI security tools. Please read the [code of conduct](CODE_OF_CONDUCT.md) before participating.
+
+Changes should keep the tool offline: no network calls, no exploit payloads, and no raw secrets in output, logs, or tests.
 
 ## Setup
 
@@ -33,6 +35,13 @@ If you touch parsing or reporting, assume a value in `env`, a URL, or a header m
 - Run `ruff check kampe tests` and `pytest`.
 - Say which check ids you added or changed, and paste a redacted sample if the wording of a finding changed.
 - Do not publish to PyPI or push a release tag as part of a contribution. Maintainers cut releases separately.
+
+## Issues
+
+- A crash, a missed file, or a bad report: use the bug template.
+- A new check: use the new-rule template, with a fake config and a suggested id.
+- Anything else: use the feature template.
+- A vulnerability: do not open a public issue. Follow [SECURITY.md](SECURITY.md).
 
 ## License
 

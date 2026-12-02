@@ -1,6 +1,6 @@
 # Security policy
 
-Kampe is a defensive config auditor. It reads files you point it at. It does not connect to MCP servers, send exploits, or bypass another system's controls.
+Kampe is a defensive config auditor and part of the Phylakes, Mathena Labs' open-source AI security tools. It reads files you point it at. It does not connect to MCP servers, send exploits, or bypass another system's controls.
 
 Use it on configs you are allowed to audit. Do not use findings, or the examples, as instructions for attacking a system you do not own.
 
