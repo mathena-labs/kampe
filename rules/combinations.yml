@@ -1,0 +1,74 @@
+# Dangerous combinations. A hit means one agent config has every required capability at once.
+# A single server can complete a combination when it covers every leg.
+
+rules:
+  - id: KAMPE-COMBO-001
+    title: Lethal trifecta
+    severity: critical
+    category: combinations
+    detect: capability_combo
+    requires: [private_data, untrusted_input, exfiltration]
+    leg_labels:
+      private_data: private data
+      untrusted_input: untrusted content
+      exfiltration: exfiltration
+    headline: 'lethal trifecta in agent "{agent}"'
+    opening: 'The agent "{agent}" can read private data, ingest untrusted content, and send data out. An injected instruction in a message or a web page could exfiltrate that data.'
+    summary: Private data, untrusted input, and an outbound channel are enabled together.
+    fix: Split these tools across agents, require approval on send, and allowlist fetch hosts.
+
+  - id: KAMPE-COMBO-002
+    title: Credentials plus an outbound channel
+    severity: critical
+    category: combinations
+    detect: capability_combo
+    requires: [credentials, exfiltration]
+    leg_labels:
+      credentials: credentials
+      exfiltration: exfiltration
+    headline: 'credentials plus outbound in agent "{agent}"'
+    opening: 'The agent "{agent}" can read credentials or a vault and also send data outside the machine.'
+    summary: Credential or vault access is combined with any outbound channel.
+    fix: Remove credential directories and vault tools from this agent. Put outbound tools in a separate agent that cannot read keys.
+
+  - id: KAMPE-COMBO-003
+    title: Shell plus untrusted input
+    severity: high
+    category: combinations
+    detect: capability_combo
+    requires: [shell, untrusted_input]
+    leg_labels:
+      shell: shell
+      untrusted_input: untrusted content
+    headline: 'shell plus untrusted input in agent "{agent}"'
+    opening: 'The agent "{agent}" can run a shell and also reads untrusted content. An injected instruction can become a command.'
+    summary: A shell or exec tool is enabled beside a tool that ingests untrusted content.
+    fix: Drop the shell, or remove untrusted-content tools from this agent and require approval on every command.
+
+  - id: KAMPE-COMBO-004
+    title: Send plus untrusted input
+    severity: high
+    category: combinations
+    detect: capability_combo
+    requires: [send_message, untrusted_input]
+    leg_labels:
+      send_message: send
+      untrusted_input: untrusted content
+    headline: 'send plus untrusted input in agent "{agent}"'
+    opening: 'The agent "{agent}" can send email or chat messages and also reads untrusted content. An injected instruction can send a message.'
+    summary: A send-email or send-message tool is enabled beside untrusted input.
+    fix: Require approval on send, and do not let the same agent read untrusted mail, web pages, or tickets.
+
+  - id: KAMPE-COMBO-005
+    title: Money movement plus untrusted input
+    severity: critical
+    category: combinations
+    detect: capability_combo
+    requires: [payments, untrusted_input]
+    leg_labels:
+      payments: payments
+      untrusted_input: untrusted content
+    headline: 'money movement plus untrusted input in agent "{agent}"'
+    opening: 'The agent "{agent}" can move money and also reads untrusted content. An injected instruction can become a payment.'
+    summary: A payment tool is enabled beside untrusted input.
+    fix: Remove payment tools from any agent that reads mail, the web, issues, or chat.
