@@ -8,13 +8,13 @@ The pack lives in [`rules/`](../rules/). `catalog.yml` maps package names and to
 
 Values are classified and then discarded from the report. Output may show a prefix such as `ghp_`, the length, and the first 12 hex characters of a SHA-256 fingerprint.
 
-Placeholders are ignored: `${VAR}`, `$VAR`, `changeme`, `placeholder`, and other obvious stand-ins. A known token shape wins over the generic env check, so one value produces one secret finding. The location still says whether it was an env var, a URL, or a header.
+Placeholders are ignored: `${VAR}`, `$VAR`, `changeme`, `placeholder`, and other obvious stand-ins. A known token shape wins over the generic name check, so one value produces one secret finding. The location still says whether it was an env var, a command argument, a URL, or a header.
 
 | ID | Severity | What it catches |
 | --- | --- | --- |
-| KAMPE-SECRET-001 | high | Hardcoded API keys or tokens in env blocks. The variable name looks like a secret and the value is not a reference or a path. |
+| KAMPE-SECRET-001 | high | Hardcoded API keys or tokens in env blocks or command arguments (`--api-key VALUE`, `--token=VALUE`). The name looks like a secret and the value is not a reference or a path. |
 | KAMPE-SECRET-002 | high | Secrets in server URLs, query strings, or headers. Userinfo, sensitive query names, and credential headers. |
-| KAMPE-SECRET-003 | high | Known token shapes such as `ghp_`, `github_pat_`, `sk-`, `sk-ant-`, `AKIA`, `xoxb-`, Stripe, npm, Hugging Face, SendGrid, PyPI, Google API keys, and Slack webhooks. The value is redacted. |
+| KAMPE-SECRET-003 | high | Known token shapes such as `ghp_`, `github_pat_`, `sk-`, `sk-proj-`, `sk-svcacct-`, `sk-admin-`, `sk-ant-`, `AKIA`, `xoxb-`, Stripe, npm, Hugging Face, SendGrid, PyPI, Google API keys, and Slack webhooks. The value is redacted. |
 | KAMPE-SECRET-004 | critical | Private key material. A `BEGIN PRIVATE KEY` or OpenSSH private key block. |
 
 Add a token shape by appending to `shapes` in `rules/secrets.yml`. No code change is required. Put a fake value in a test and assert the raw string is absent from every renderer.
