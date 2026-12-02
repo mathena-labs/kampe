@@ -1,0 +1,84 @@
+# Permission checks. Capability names come from rules/catalog.yml.
+
+rules:
+  - id: KAMPE-PERM-001
+    title: Unrestricted shell or exec
+    severity: high
+    category: permissions
+    detect: capability_gap
+    capability: shell
+    summary: A server can run a shell or arbitrary commands, and no command allowlist is set.
+    fix: Remove the shell server, or pin an explicit command allowlist and require approval on every execution.
+    allow_args:
+      - "--allow-command"
+      - "--allowed-commands"
+      - "--command-allowlist"
+    allow_keys:
+      - allowedCommands
+      - allowed_commands
+      - commandAllowlist
+      - command_allowlist
+
+  - id: KAMPE-PERM-002
+    title: Filesystem root is in scope
+    severity: high
+    category: permissions
+    detect: path_root
+    summary: A filesystem allowlist includes /, ~, a home directory, or a drive root.
+    fix: Pin the allowlist to the project directory.
+
+  - id: KAMPE-PERM-003
+    title: Credential directories in scope
+    severity: high
+    category: permissions
+    detect: sensitive_path
+    summary: SSH, AWS, kube, or gcloud credential directories are inside an allowlist.
+    fix: Remove credential directories from the allowlist. Give the agent a project directory that does not contain ~/.ssh, ~/.aws, ~/.kube, or gcloud config.
+
+  - id: KAMPE-PERM-004
+    title: Approval bypass
+    severity: high
+    category: permissions
+    detect: approval_bypass
+    summary: autoApprove, yolo, or another approval-bypass flag is set.
+    fix: Turn off auto-approve. Require a person to confirm tools that read private data, run commands, or send anything.
+
+  - id: KAMPE-PERM-005
+    title: Fetch or browse tool with no host allowlist
+    severity: medium
+    category: permissions
+    detect: capability_gap
+    capability: fetch
+    summary: A fetch or browser tool can reach arbitrary hosts.
+    fix: Allowlist the hosts the tool may call. Do not combine an open fetch tool with private data.
+    allow_args:
+      - "--allow-host"
+      - "--allowed-host"
+      - "--allowed-hosts"
+      - "--allowlist"
+      - "--allow-url"
+      - "--allowed-urls"
+    allow_keys:
+      - allowedHosts
+      - allowed_hosts
+      - allow_hosts
+      - hostAllowlist
+      - allowedDomains
+      - allowed_domains
+
+  - id: KAMPE-PERM-006
+    title: Payment or money-move tool enabled
+    severity: high
+    category: permissions
+    detect: capability_present
+    capability: payments
+    summary: A tool that can move money is enabled for this agent.
+    fix: Remove payment tools from agent configs. If a workflow must pay, put it behind a separate human approval, not an auto-approved agent.
+
+  - id: KAMPE-PERM-007
+    title: Database tool with no database or role allowlist
+    severity: medium
+    category: permissions
+    detect: database_scope
+    summary: A database tool has no database name, schema, or role constraint.
+    fix: Pin the database name and a low-privilege role. Do not hand an agent a cluster-admin connection string.

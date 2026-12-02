@@ -1,0 +1,54 @@
+name: Kampe
+description: >
+  Scan MCP server and AI-agent tool configs for secrets, broad permissions,
+  prompt-injection exposure, and dangerous tool combinations. Read-only and offline.
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  path:
+    description: File or directory to scan.
+    required: false
+    default: "."
+  fail-on:
+    description: "Exit 2 at this severity or above: critical, high, medium, low, info, or none."
+    required: false
+    default: high
+  format:
+    description: "Output format written to the job log: pretty, json, markdown, or sarif."
+    required: false
+    default: pretty
+  sarif-file:
+    description: Also write SARIF to this path. Leave empty to skip the file.
+    required: false
+    default: kampe.sarif
+  config:
+    description: Optional explicit config file. Leave empty to discover configs under path.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.11"
+
+    - name: Install Kampe
+      shell: bash
+      run: python -m pip install "${{ github.action_path }}"
+
+    - name: Scan configs
+      shell: bash
+      run: |
+        set -euo pipefail
+        args=(scan "${{ inputs.path }}" --fail-on "${{ inputs.fail-on }}" --format "${{ inputs.format }}" --no-write)
+        if [ -n "${{ inputs.config }}" ]; then
+          args+=(--config "${{ inputs.config }}")
+        fi
+        if [ -n "${{ inputs.sarif-file }}" ]; then
+          args+=(--sarif "${{ inputs.sarif-file }}")
+        fi
+        kampe "${args[@]}"

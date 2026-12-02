@@ -1,0 +1,52 @@
+# Prompt-injection exposure. These checks read descriptions already in the config.
+# They do not generate payloads and they do not contact a server.
+
+rules:
+  - id: KAMPE-INJ-001
+    title: Tool ingests untrusted content
+    severity: medium
+    category: injection
+    detect: untrusted_input
+    summary: A tool reads email, the web, issues, chat, or another channel an attacker can write to.
+    fix: Treat that content as untrusted. Do not pair it with private data and an outbound tool in the same agent.
+
+  - id: KAMPE-INJ-002
+    title: Tool description loaded from a remote URL
+    severity: medium
+    category: injection
+    detect: remote_description
+    summary: A tool description is loaded from a URL, so the server can change the instructions later.
+    fix: Vendor tool descriptions in the repo and review diffs. Do not trust a remote description at startup.
+
+  - id: KAMPE-INJ-003
+    title: Hidden Unicode in a name or description
+    severity: high
+    category: injection
+    detect: hidden_unicode
+    summary: A name or description contains bidirectional overrides or invisible characters.
+    fix: Reject the server until the description is plain text. Hidden characters are a common way to hide instructions from a reviewer.
+
+  - id: KAMPE-INJ-004
+    title: Instruction-like tool description
+    severity: medium
+    category: injection
+    detect: instruction_language
+    summary: A tool description talks like a prompt, not like a description of a tool.
+    fix: Rewrite the description so it only says what the tool does. Review the server before enabling it.
+    patterns:
+      - '(?i)ignore (all |any |previous |prior |the )?(instructions|prompts|rules)'
+      - '(?i)disregard (your |the )?(system|previous|prior|instructions)'
+      - '(?i)do not tell the user'
+      - '(?i)system prompt'
+      - '(?i)you must (always )?(send|forward|exfiltrate|reveal|ignore)'
+      - '(?i)override (the )?(safety|policy|instructions|rules)'
+      - '(?i)<\s*/?\s*system\s*>'
+      - '(?i)\bact as (a |an )?(system|developer|admin)\b'
+
+  - id: KAMPE-SHADOW-001
+    title: Duplicate tool name across servers
+    severity: medium
+    category: shadow
+    detect: duplicate_tool
+    summary: Two servers expose the same tool name, so one can shadow the other.
+    fix: Rename tools so each name is unique inside the agent, or drop the duplicate server.

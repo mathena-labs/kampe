@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Kampe writes these beside the working directory on a default scan.
+/kampe-report.md
+/kampe.sarif

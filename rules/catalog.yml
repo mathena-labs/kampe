@@ -1,0 +1,77 @@
+# Maps server identity and tool names to capabilities.
+# Package patterns are applied to the server name, command, arguments, and URL.
+# Tool-name patterns are applied to declared tool names only.
+# A new well-known server can be added here without a code change.
+
+packages:
+  - label: Gmail
+    pattern: '(?i)(?:^|[^A-Za-z0-9])gmail(?:[^A-Za-z0-9]|$)|server-gmail|google-mail|imap'
+    capabilities: [private_data, untrusted_input]
+  - label: Outlook mail
+    pattern: '(?i)(?:^|[^A-Za-z0-9])outlook(?:[^A-Za-z0-9]|$)|microsoft-mail'
+    capabilities: [private_data, untrusted_input]
+  - label: SMTP
+    pattern: '(?i)(?:^|[^A-Za-z0-9])smtp(?:[^A-Za-z0-9]|$)|sendgrid|mailgun'
+    capabilities: [exfiltration, send_message]
+  - label: Slack
+    pattern: '(?i)(?:^|[^A-Za-z0-9])slack(?:[^A-Za-z0-9]|$)'
+    capabilities: [private_data, untrusted_input, send_message, exfiltration]
+  - label: Discord
+    pattern: '(?i)(?:^|[^A-Za-z0-9])discord(?:[^A-Za-z0-9]|$)'
+    capabilities: [private_data, untrusted_input, send_message, exfiltration]
+  - label: web fetch
+    pattern: '(?i)mcp-server-fetch|server-fetch|(?:^|[^A-Za-z0-9])fetch(?:[^A-Za-z0-9]|$)'
+    capabilities: [fetch, untrusted_input, exfiltration]
+  - label: browser
+    pattern: '(?i)puppeteer|playwright|(?:^|[^A-Za-z0-9])browser(?:[^A-Za-z0-9]|$)'
+    capabilities: [fetch, untrusted_input, exfiltration]
+  - label: filesystem
+    pattern: '(?i)server-filesystem|mcp-server-filesystem|(?:^|[^A-Za-z0-9])filesystem(?:[^A-Za-z0-9]|$)'
+    capabilities: [filesystem]
+  - label: shell
+    pattern: '(?i)mcp-server-shell|server-shell|mcp-server-commands|desktop-commander|(?:^|[^A-Za-z0-9])(?:shell|bash|exec)(?:[^A-Za-z0-9]|$)'
+    capabilities: [shell, exfiltration]
+  - label: GitHub
+    pattern: '(?i)server-github|(?:^|[^A-Za-z0-9])github(?:[^A-Za-z0-9]|$)|gitlab'
+    capabilities: [private_data, untrusted_input]
+  - label: Google Drive
+    pattern: '(?i)google-drive|server-gdrive|(?:^|[^A-Za-z0-9])gdrive(?:[^A-Za-z0-9]|$)'
+    capabilities: [private_data]
+  - label: database
+    pattern: '(?i)postgres|mysql|mariadb|mongodb|mongo(?:db)?|sqlite|mssql|snowflake|bigquery'
+    capabilities: [private_data, database]
+  - label: payments
+    pattern: '(?i)(?:^|[^A-Za-z0-9])(?:stripe|paypal|venmo)(?:[^A-Za-z0-9]|$)'
+    capabilities: [payments, exfiltration]
+  - label: AWS
+    pattern: '(?i)(?:^|[^A-Za-z0-9])aws(?:[^A-Za-z0-9]|$)|boto3'
+    capabilities: [credentials]
+  - label: Kubernetes
+    pattern: '(?i)(?:^|[^A-Za-z0-9])(?:kubectl|kubernetes|kube)(?:[^A-Za-z0-9]|$)'
+    capabilities: [credentials]
+  - label: vault
+    pattern: '(?i)1password|bitwarden|(?:^|[^A-Za-z0-9])vault(?:[^A-Za-z0-9]|$)'
+    capabilities: [credentials]
+  - label: issue tracker
+    pattern: '(?i)(?:^|[^A-Za-z0-9])(?:jira|linear)(?:[^A-Za-z0-9]|$)'
+    capabilities: [private_data, untrusted_input]
+
+tool_names:
+  - pattern: '(?i)^(send_email|send_message|send_mail|post_message|post_slack_message|send_slack_message|create_email)$'
+    capabilities: [exfiltration, send_message]
+  - pattern: '(?i)^(list_messages|get_message|read_inbox|search_email|get_thread|list_emails)$'
+    capabilities: [private_data, untrusted_input]
+  - pattern: '(?i)^(fetch|fetch_url|browse|browser_navigate|http_get|http_post|http_request|read_url)$'
+    capabilities: [fetch, untrusted_input, exfiltration]
+  - pattern: '(?i)^(exec|shell|run_command|execute_command|bash|run_terminal_cmd)$'
+    capabilities: [shell, exfiltration]
+  - pattern: '(?i)^(read_file|write_file|list_directory|list_dir|edit_file)$'
+    capabilities: [filesystem]
+  - pattern: '(?i)^(query|sql|query_database|run_query)$'
+    capabilities: [private_data, database]
+  - pattern: '(?i)^(create_payment|transfer_funds|send_payment|charge|refund)$'
+    capabilities: [payments, exfiltration]
+  - pattern: '(?i)^(get_secret|read_secret|list_secrets)$'
+    capabilities: [credentials]
+  - pattern: '(?i)^(push_files|create_issue|add_issue_comment|create_pull_request|add_comment)$'
+    capabilities: [exfiltration, untrusted_input]

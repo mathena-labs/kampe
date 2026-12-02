@@ -1,0 +1,51 @@
+name: New rule
+description: Propose a check that can land in the YAML rule pack.
+title: "rule: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Rules live in `rules/`. A new token shape, phrase, package, or combination can be YAML only. Use fake secrets in every example. Read `docs/checks.md` for the detect kinds that already exist.
+  - type: input
+    id: rule_id
+    attributes:
+      label: Suggested id
+      description: For example KAMPE-SECRET-005 or KAMPE-PERM-008.
+      placeholder: KAMPE-PERM-008
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Suggested severity
+      options:
+        - critical
+        - high
+        - medium
+        - low
+        - info
+    validations:
+      required: true
+  - type: textarea
+    id: catches
+    attributes:
+      label: What it should catch
+      description: One or two sentences a newcomer can understand, plus why the combination or value is dangerous.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example config
+      description: A small JSON or YAML snippet. Fake tokens only.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Suggested fix text
+      description: The sentence Kampe should print under Fix.
+    validations:
+      required: true

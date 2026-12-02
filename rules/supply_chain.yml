@@ -1,0 +1,19 @@
+# Supply-chain checks for how the MCP server process is started.
+
+rules:
+  - id: KAMPE-SUPPLY-001
+    title: Unpinned npx, uvx, or pip server
+    severity: medium
+    category: supply
+    detect: unpinned_runner
+    summary: A server is launched with npx, uvx, or pip and no version pin.
+    fix: Pin a version, or install from a lockfile and a known hash.
+    runners: [npx, npm, pnpm, yarn, uvx, pip, pipx]
+
+  - id: KAMPE-SUPPLY-002
+    title: Insecure HTTP MCP endpoint
+    severity: medium
+    category: supply
+    detect: insecure_transport
+    summary: An MCP endpoint uses http:// rather than https:// or stdio.
+    fix: Use https, or a local stdio server. Do not send tokens to an unencrypted endpoint.
