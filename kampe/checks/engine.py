@@ -164,7 +164,96 @@ def _secrets(config: ParsedConfig, rules: tuple[Rule, ...], vault: Vault) -> lis
                     fp=fingerprint(value),
                 )
             )
+    findings.extend(_arg_secrets(config, env_rule, name_re, vault, findings))
     return findings
+
+
+def _arg_secrets(
+    config: ParsedConfig,
+    rule: Rule,
+    name_re: re.Pattern[str],
+    vault: Vault,
+    existing: list[Finding],
+) -> list[Finding]:
+    """Secrets passed as command-line flags, such as `--api-key VALUE` or `--token=VALUE`."""
+    found: list[Finding] = []
+    for server in config.servers:
+        args = server.args
+        for index, arg in enumerate(args):
+            if not arg.startswith("-"):
+                continue
+            flag, inline = _flag_and_value(arg)
+            if not _named_secret_flag(flag, name_re):
+                continue
+            value = inline
+            value_index = index
+            if value is None and index + 1 < len(args) and not args[index + 1].startswith("-"):
+                value = args[index + 1]
+                value_index = index + 1
+            if (
+                not value
+                or is_placeholder(value)
+                or looks_like_path_or_reference(value)
+                or value.strip().isdigit()
+            ):
+                continue
+            vault.add(value)
+            pointer = _join_pointer(server.pointer, "args", str(index))
+            covered = {pointer, _join_pointer(server.pointer, "args", str(value_index))}
+            # A known token shape on this same argument already covers the value.
+            if _secret_already_at(existing, covered):
+                continue
+            found.append(
+                _finding(
+                    rule,
+                    config,
+                    headline=f"hardcoded argument {flag} on server {server.name} (redacted)",
+                    message=(
+                        f"Argument {flag} on server {server.name} is a hardcoded secret "
+                        f"({len(value)} characters, fingerprint {fingerprint(value)})."
+                    ),
+                    evidence=[
+                        f"Flag name matches a secret pattern at {pointer}. The value is redacted."
+                    ],
+                    pointer=pointer,
+                    fp=fingerprint(value),
+                )
+            )
+    return found
+
+
+def _flag_and_value(arg: str) -> tuple[str, str | None]:
+    flag, inline = _split_flag(arg)
+    if inline is None and "=" in arg:
+        flag, inline = arg.split("=", 1)
+        flag = flag.lower()
+    return flag, inline
+
+
+def _named_secret_flag(flag: str, name_re: re.Pattern[str]) -> bool:
+    name = flag.lstrip("-").replace("-", "_")
+    return bool(name and name_re.search(name))
+
+
+def _takes_secret_value(
+    token: str, flag: str, inline: str | None, secret_names: re.Pattern[str]
+) -> bool:
+    if not token.startswith("-") or inline is not None or "=" in token:
+        return False
+    return _named_secret_flag(flag, secret_names)
+
+
+def _secret_already_at(findings: list[Finding], pointers: set[str]) -> bool:
+    return any(
+        item.id.startswith("KAMPE-SECRET") and (item.location.pointer or "") in pointers
+        for item in findings
+    )
+
+
+def _join_pointer(parent: str, *parts: str) -> str:
+    base = parent.rstrip("/")
+    tail = "/".join(parts)
+    return f"{base}/{tail}" if base else f"/{tail}"
 
 
 def _url_secrets(
@@ -485,8 +574,9 @@ def _supply(config: ParsedConfig, rules: tuple[Rule, ...], vault: Vault) -> list
     findings: list[Finding] = []
     unpinned = _one(rules, "KAMPE-SUPPLY-001")
     insecure = _one(rules, "KAMPE-SUPPLY-002")
+    secret_names = re.compile(str(_one(rules, "KAMPE-SECRET-001").param("name_regex")))
     for server in config.servers:
-        runner, packages, yes_flag = _packages(server)
+        runner, packages, yes_flag = _packages(server, secret_names)
         loose = [spec for spec in packages if not _is_pinned(spec)]
         if runner and loose:
             shown = " ".join(_safe_token(part) for part in [server.command or "", *server.args] if part)
@@ -563,7 +653,9 @@ def _combos(config: ParsedConfig, rules: list[Rule]) -> list[Finding]:
     return findings
 
 
-def _packages(server: ServerSpec) -> tuple[str | None, list[str], bool]:
+def _packages(
+    server: ServerSpec, secret_names: re.Pattern[str]
+) -> tuple[str | None, list[str], bool]:
     if not server.command:
         return None, [], False
     base = _command_base(server.command)
@@ -589,6 +681,9 @@ def _packages(server: ServerSpec) -> tuple[str | None, list[str], bool]:
             index += 1
             continue
         if flag in _VALUE_FLAGS and inline is None:
+            index += 2
+            continue
+        if _takes_secret_value(token, flag, inline, secret_names):
             index += 2
             continue
         if token.startswith("-"):
@@ -693,6 +788,8 @@ def _place(parts: list[str]) -> str:
         return f"header {parts[-1]} on server {server}"
     if parts and parts[-1] in {"url", "serverUrl", "baseUrl"}:
         return f"URL on server {_server_from_parts(parts)}"
+    if len(parts) >= 2 and parts[-2] in {"args", "arguments"}:
+        return f"argument {parts[-1]} on server {_server_from_parts(parts)}"
     if parts:
         return parts[-1]
     return "value"

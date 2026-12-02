@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from kampe.report import render_json, render_markdown, render_pretty, render_sarif
 from kampe.rules import load_rules
 from tests.conftest import finding_ids, scan_config
 
@@ -211,3 +212,110 @@ def test_jsonc_comments_and_trailing_commas(tmp_path):
     assert report.diagnostics == []
     assert report.configs[0].format == "mcp_json"
     assert report.findings == []
+
+
+def test_secret_flags_in_args_are_flagged_and_redacted(tmp_path):
+    project_key = "sk-proj-" + "FAKE1234567890abcdefghijklmnopqrstuvwxyzAB"
+    service_key = "sk-svcacct-" + "FAKE1234567890abcdefghijklmnopqrstuvwxyz"
+    admin_key = "sk-admin-" + "FAKE1234567890abcdefghijklmnopqrstuvwxyz"
+    legacy_key = "sk-FAKEOPENAIFAKEOPENAI12"
+    opaque = "FAKEopaque" + "FAKEopaque1234567890"
+    shared = "FAKEshared" + "FAKEshared1234567890"
+    webhook_secret = "FAKEhook" + "FAKEhook1234567890"
+    report = scan_config(
+        tmp_path,
+        {
+            "mcpServers": {
+                "fetch": {
+                    "command": "uvx",
+                    "args": ["mcp-server-fetch", "--api-key", project_key],
+                },
+                "shell": {
+                    "command": "npx",
+                    "args": ["-y", "mcp-server-shell", f"--token={opaque}"],
+                },
+                "both": {
+                    "command": "npx",
+                    "args": ["-y", "@acme/pinned@1.0.0", "--api-key", shared],
+                    "env": {"API_KEY": shared},
+                },
+                "hook": {
+                    "command": "npx",
+                    "args": ["-y", "pkg@1.2.3", "--webhook", webhook_secret],
+                },
+                "shapes": {
+                    "command": "npx",
+                    "args": ["-y", "@acme/pinned@1.2.3"],
+                    "env": {
+                        "OPENAI_SVC_KEY": service_key,
+                        "OPENAI_ADMIN_KEY": admin_key,
+                        "LEGACY_OPENAI": legacy_key,
+                    },
+                },
+                "ok": {
+                    "command": "npx",
+                    "args": ["-y", "pkg@1.0.0", "--token", "${MCP_TOKEN}"],
+                },
+            }
+        },
+    )
+    secrets = (project_key, service_key, admin_key, legacy_key, opaque, shared, webhook_secret)
+    rendered = "\n".join(
+        [
+            render_pretty(report),
+            render_markdown(report),
+            render_json(report),
+            render_sarif(report),
+        ]
+    )
+    for secret in secrets:
+        assert secret not in rendered
+
+    headlines = [finding.headline for finding in report.findings]
+    assert any(
+        headline.startswith("OpenAI project key ") and "argument 2" in headline and "fetch" in headline
+        for headline in headlines
+    )
+    assert any("OpenAI service account key" in headline and "OPENAI_SVC_KEY" in headline for headline in headlines)
+    assert any("OpenAI admin key" in headline and "OPENAI_ADMIN_KEY" in headline for headline in headlines)
+    assert any(
+        headline.startswith("OpenAI API key ") and "LEGACY_OPENAI" in headline for headline in headlines
+    )
+    assert not any(
+        finding.id == "KAMPE-SECRET-001" and "/mcpServers/fetch/" in (finding.location.pointer or "")
+        for finding in report.findings
+    )
+
+    shell = [
+        finding
+        for finding in report.findings
+        if finding.id == "KAMPE-SECRET-001" and "/mcpServers/shell/" in (finding.location.pointer or "")
+    ]
+    assert len(shell) == 1
+    assert "--token" in shell[0].headline
+    assert shell[0].location.pointer == "/mcpServers/shell/args/2"
+
+    both = {
+        finding.location.pointer
+        for finding in report.findings
+        if finding.id == "KAMPE-SECRET-001" and "/mcpServers/both/" in (finding.location.pointer or "")
+    }
+    assert both == {"/mcpServers/both/env/API_KEY", "/mcpServers/both/args/2"}
+
+    hook = [
+        finding
+        for finding in report.findings
+        if finding.id == "KAMPE-SECRET-001" and "/mcpServers/hook/" in (finding.location.pointer or "")
+    ]
+    assert len(hook) == 1
+    assert "--webhook" in hook[0].headline
+    assert not any(
+        finding.id.startswith("KAMPE-SECRET") and "/mcpServers/ok/" in (finding.location.pointer or "")
+        for finding in report.findings
+    )
+
+    supply = [finding.headline for finding in report.findings if finding.id == "KAMPE-SUPPLY-001"]
+    assert supply
+    assert all("***" not in headline for headline in supply)
+    for secret in secrets:
+        assert all(secret not in headline for headline in supply)

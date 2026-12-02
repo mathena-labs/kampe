@@ -19,7 +19,7 @@ Teams paste a JSON snippet into Claude Desktop, Cursor, VS Code, Windsurf, or a 
 
 MCP (Model Context Protocol) is the plug that connects an assistant to those tools. The risk is not a clever exploit against a server. The risk is the combination already written in the config:
 
-- **Leaked secrets.** API tokens and private keys checked into `env` blocks, URLs, or headers.
+- **Leaked secrets.** API tokens and private keys checked into `env` blocks, command arguments, URLs, or headers.
 - **Over-broad permissions.** A shell with no allowlist, a filesystem rooted at `/` or your home directory, or a switch that skips human approval.
 - **Prompt injection in tool descriptions.** Hidden characters or instructions buried in the text the assistant trusts as a tool's manual.
 - **The lethal trifecta.** Private data, plus content an attacker can write (an email, a web page, a ticket), plus a way to send data out. One injected sentence can then walk the data out.
@@ -33,9 +33,9 @@ Each row is a rule. `kampe explain KAMPE-COMBO-001` prints the plain-language fi
 
 | ID | Severity | What it catches |
 | --- | --- | --- |
-| KAMPE-SECRET-001 | high | A hardcoded token or password in an environment variable |
+| KAMPE-SECRET-001 | high | A hardcoded token or password in an environment variable or command argument |
 | KAMPE-SECRET-002 | high | A secret in a server URL, query string, or header |
-| KAMPE-SECRET-003 | high | A known key shape (`ghp_`, `sk-`, `AKIA`, `xoxb-`, and others); the value is redacted |
+| KAMPE-SECRET-003 | high | A known key shape (`ghp_`, `sk-`, `sk-proj-`, `AKIA`, `xoxb-`, and others); the value is redacted |
 | KAMPE-SECRET-004 | critical | A private key block in the config |
 | KAMPE-PERM-001 | high | A shell or exec tool with no command allowlist |
 | KAMPE-PERM-002 | high | A filesystem allowlist of `/`, `~`, a home directory, or a drive root |
